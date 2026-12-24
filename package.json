@@ -1,0 +1,17 @@
+{
+  "name": "pdf-merger",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node test/run.mjs"
+  },
+  "devDependencies": {
+    "@cantoo/fontkit": "^2.0.12",
+    "@cantoo/pdf-lib": "^2.11.1",
+    "esbuild": "^0.28.2",
+    "fflate": "^0.8.4",
+    "pdfjs-dist": "^6.5.438",
+    "sortablejs": "^1.15.7"
+  }
+}

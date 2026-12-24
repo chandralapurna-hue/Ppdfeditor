@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; font-src data: blob:; connect-src data: blob:">
+<title>PDF merger</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path fill='%23d6293e' d='M5 3h14v18H5z'/><path fill='%23821424' d='M13 11h14v18H13z'/></svg>">
+<style>/*CSS*/</style>
+</head>
+<body class="empty">
+<header>
+  <div class="tabs" role="group" aria-label="Tool">
+    <button id="tool-merge" type="button">Merge</button>
+    <button id="tool-compress" type="button">Compress</button>
+  </div>
+  <h1 id="heading">Merge PDF files</h1>
+  <p class="intro"><span id="what">Combine PDFs and images in the order you want.</span> Everything happens on this computer; no file is uploaded.</p>
+</header>
+
+<main>
+  <label id="drop" for="pick">
+    <span class="btn primary">Choose files</span>
+    <span>or drop PDFs and images anywhere on this page</span>
+  </label>
+  <input id="pick" type="file" accept="application/pdf,.pdf,image/*" multiple>
+
+  <div id="tools" role="toolbar" aria-label="Arrange">
+    <div class="tabs merge-only" role="group" aria-label="View">
+      <button id="tab-files" type="button">Files</button>
+      <button id="tab-pages" type="button">Pages</button>
+    </div>
+    <button id="add" type="button" class="btn">Add files</button>
+    <button id="sort" type="button" class="btn files-only">Sort A–Z</button>
+    <button id="reverse" type="button" class="btn merge-only">Reverse order</button>
+    <button id="blank" type="button" class="btn pages-only">Add blank page</button>
+    <button id="undo" type="button" class="btn" title="Ctrl+Z">Undo</button>
+    <button id="clear" type="button" class="btn">Start over</button>
+  </div>
+  <p id="hint"></p>
+  <div id="files" class="grid" role="list" aria-label="Files to merge"></div>
+  <div id="pages" class="grid small" role="list" aria-label="Pages to merge"></div>
+  <div id="compress" class="grid" role="list" aria-label="Files to compress"></div>
+</main>
+
+<footer>
+<div id="toast" role="status" aria-live="polite" hidden><span></span><button type="button" hidden>Undo</button><button type="button" aria-label="Dismiss" class="x">×</button></div>
+<form id="bar" class="bar">
+  <div id="more" hidden>
+    <label>Bookmarks
+      <select id="bookmarks">
+        <option value="both">One per file, existing ones inside</option>
+        <option value="files">One per file only</option>
+        <option value="keep">Keep existing only</option>
+        <option value="none">None</option>
+      </select>
+    </label>
+    <label>Table of contents
+      <select id="toc">
+        <option value="none">None</option>
+        <option value="names">From file names</option>
+        <option value="titles">From document titles</option>
+      </select>
+    </label>
+    <label>Page size
+      <select id="size">
+        <option value="keep">Keep original sizes</option>
+        <option value="width">Same width as first page</option>
+        <option value="orient">Same paper, any orientation</option>
+      </select>
+    </label>
+    <label>Form fields
+      <select id="forms">
+        <option value="rename">Keep, rename duplicates</option>
+        <option value="merge">Keep, join duplicates</option>
+        <option value="flatten">Turn into plain content</option>
+        <option value="discard">Remove</option>
+      </select>
+    </label>
+    <label class="check"><input id="footer" type="checkbox"> File name and page number in footer</label>
+    <label class="check files-only" title="Adds a blank page after files with an odd page count, so each file starts on a new sheet"><input id="odd" type="checkbox"> Blank page after odd files, for double-sided printing</label>
+    <label class="check files-only" title="Goes before the table of contents, with no footer and no contents entry"><input id="cover" type="checkbox"> First file is a cover page</label>
+    <label class="check" title="Uses the settings chosen under Compress"><input id="shrink" type="checkbox"> Compress the result, with the Compress settings</label>
+  </div>
+  <label class="files-only">Combine
+    <select id="order">
+      <option value="append">File after file</option>
+      <option value="mix">Alternate pages</option>
+    </select>
+  </label>
+  <button id="more-btn" type="button" class="btn" aria-expanded="false" aria-controls="more">More options</button>
+  <label class="name">Save as
+    <input id="outname" type="text" value="merged.pdf" spellcheck="false" autocomplete="off">
+  </label>
+  <button id="merge" class="btn primary">Merge</button>
+</form>
+<form id="squeeze" class="bar">
+  <label>Picture quality
+    <select id="quality">
+      <option value="low">Medium, smallest file</option>
+      <option value="good" selected>Good</option>
+      <option value="best">Best</option>
+      <option value="none">Leave pictures untouched</option>
+    </select>
+  </label>
+  <label>Picture resolution
+    <select id="ppi">
+      <option value="72">72 ppi, for screens</option>
+      <option value="100">100 ppi</option>
+      <option value="144" selected>144 ppi, for reading</option>
+      <option value="200">200 ppi</option>
+      <option value="300">300 ppi, for printing</option>
+      <option value="0">Keep as is</option>
+    </select>
+  </label>
+  <label class="check"><input id="gray" type="checkbox"> Make pictures grayscale</label>
+  <button id="go" class="btn primary">Compress</button>
+</form>
+</footer>
+
+<div id="sr" role="status" aria-live="polite"></div>
+<div id="over" hidden>Drop to add</div>
+
+<dialog id="ask">
+  <form method="dialog">
+    <h2>Password needed</h2>
+    <p id="ask-text"></p>
+    <input id="ask-pw" type="password" autocomplete="off" aria-label="Password">
+    <div><button type="button" id="ask-skip" class="btn">Skip this file</button><button class="btn primary">Unlock</button></div>
+  </form>
+</dialog>
+<script>/*JS*/</script>
+</body>
+</html>
